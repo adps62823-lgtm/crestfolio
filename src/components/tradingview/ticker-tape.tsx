@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Globe } from "lucide-react";
 
-export function TradingViewTickerTape() {
+function LegacyTradingViewTickerTape() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [region, setRegion] = useState<"india" | "world">("india");
 
@@ -82,6 +82,69 @@ export function TradingViewTickerTape() {
       >
         <Globe size={12} style={{ marginRight: 4 }} />
         {region === "india" ? "🇮🇳 India Info" : "🌐 World Info"}
+      </button>
+    </div>
+  );
+}
+
+type NativeQuote = {
+  symbol: string;
+  name: string;
+  assetClass: string;
+  exchange: string;
+  lastPrice: number;
+  changePct: number;
+  updatedAt: string;
+  dataSource: string;
+};
+
+function formatNativePrice(value: number) {
+  return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 }).format(value);
+}
+
+export function TradingViewTickerTape() {
+  const [quotes, setQuotes] = useState<NativeQuote[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  async function loadQuotes() {
+    setLoading(true);
+    try {
+      const response = await fetch("/api/market/ticker", { cache: "no-store" });
+      const payload = (await response.json()) as { quotes?: NativeQuote[] };
+      setQuotes(payload.quotes ?? []);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadQuotes();
+    const timer = window.setInterval(() => void loadQuotes(), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  return (
+    <div className="market-ribbon" aria-label="Crestfolio live market ribbon">
+      <div className="market-ribbon__label">LIVE MARKET</div>
+      <div className="market-ribbon__track">
+        {loading && quotes.length === 0 ? (
+          <span className="market-ribbon__empty">Loading source-backed quotes...</span>
+        ) : quotes.length === 0 ? (
+          <span className="market-ribbon__empty">No live quotes available. Run a source sync.</span>
+        ) : (
+          quotes.map((quote) => (
+            <div className="market-ribbon__quote" key={`${quote.exchange}:${quote.symbol}`}>
+              <span className="market-ribbon__symbol">{quote.symbol}</span>
+              <span className="market-ribbon__price">₹{formatNativePrice(quote.lastPrice)}</span>
+              <span className={quote.changePct >= 0 ? "text-positive" : "text-negative"}>
+                {quote.changePct >= 0 ? "+" : ""}{quote.changePct.toFixed(2)}%
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+      <button className="button button-subtle market-ribbon__refresh" onClick={() => void loadQuotes()} aria-label="Refresh market ribbon">
+        ↻
       </button>
     </div>
   );

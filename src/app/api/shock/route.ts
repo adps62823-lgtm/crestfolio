@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
   const shock = SHOCK_EVENTS.find((s) => s.id === body.shockId);
   if (!shock) return NextResponse.json({ error: "Unknown shock event id" }, { status: 400 });
   try {
-    const result = runShockTest(body.basket, shock);
+    const result = await runShockTest(body.basket, shock);
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Shock test failed" }, { status: 400 });

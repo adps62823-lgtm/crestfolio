@@ -3,9 +3,7 @@ import { ArrowRight, BellRing, Sparkles } from "lucide-react";
 import { getDashboardSummary } from "@/server/repository";
 import { AiAssistant } from "@/components/ai-assistant";
 import { WatchlistManager } from "@/components/watchlist-manager";
-import { TradingViewMarketOverview } from "@/components/tradingview/market-overview";
-import { TradingViewEconomicCalendar } from "@/components/tradingview/economic-calendar";
-import { TradingViewNewsTimeline } from "@/components/tradingview/news-timeline";
+import { NativeMarketOverview } from "@/components/native-market-overview";
 
 export default async function DashboardPage() {
   const dashboard = await getDashboardSummary();
@@ -43,9 +41,9 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {/* Main Grid: TradingView Real-Time Market Overview + Watchlist Manager */}
+      {/* Main Grid: native market overview + watchlist manager */}
       <section className="section-grid" style={{ gridTemplateColumns: "2fr 1fr" }}>
-        <TradingViewMarketOverview />
+        <NativeMarketOverview assets={dashboard.spotlight} />
 
         <div className="stack">
           <WatchlistManager initialItems={watchlistItems} />
@@ -55,10 +53,9 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      {/* Bottom 2-Column Section: TradingView Economic Calendar (Column 1) & TradingView Top Stories (Column 2) */}
       <section className="section-grid">
-        <TradingViewEconomicCalendar />
-        <TradingViewNewsTimeline />
+        <div className="panel"><h3>Recent source events</h3><div className="stack" style={{ marginTop: 12 }}>{dashboard.recentEvents.slice(0, 5).map((event) => <div className="asset-card" key={event.id}><strong>{event.title}</strong><p>{event.detail}</p><span className="pill">{event.source}</span></div>)}</div></div>
+        <div className="panel"><h3>Research queue</h3><div className="stack" style={{ marginTop: 12 }}>{dashboard.researchQueue.slice(0, 5).map((note) => <div className="asset-card" key={note.id}><strong>{note.title}</strong><p>{note.status}</p></div>)}</div></div>
       </section>
     </main>
   );

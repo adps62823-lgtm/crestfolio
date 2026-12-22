@@ -1,51 +1,20 @@
 "use client";
 
-import { ShieldAlert, CheckCircle, AlertTriangle } from "lucide-react";
+import { CheckCircle, AlertTriangle } from "lucide-react";
+
 
 export const dynamic = "force-dynamic";
-
-const sampleForensics = [
-  {
-    name: "Tata Consultancy Services",
-    symbol: "TCS",
-    zScore: 6.8,
-    mScore: -3.1,
-    pledgePct: 0.0,
-    workingCapDays: 62,
-    flag: "clean",
-    summary: "Strong balance sheet, zero promoter pledge, low accounting risk.",
-  },
-  {
-    name: "Reliance Industries",
-    symbol: "RELIANCE",
-    zScore: 3.2,
-    mScore: -2.4,
-    pledgePct: 0.0,
-    workingCapDays: 45,
-    flag: "clean",
-    summary: "Substantial capital expenditure; healthy solvency coverage.",
-  },
-  {
-    name: "Adani Enterprises",
-    symbol: "ADANIENT",
-    zScore: 1.6,
-    mScore: -1.8,
-    pledgePct: 4.2,
-    workingCapDays: 88,
-    flag: "watch",
-    summary: "Elevated debt leverage; Altman Z-Score sits in gray zone (1.6).",
-  },
-  {
-    name: "Vedanta Limited",
-    symbol: "VEDL",
-    zScore: 1.4,
-    mScore: -1.5,
-    pledgePct: 99.8,
-    workingCapDays: 52,
-    flag: "warning",
-    summary: "High promoter share pledge (99.8%); parent entity debt refinancing risk.",
-  },
-];
+type ForensicsRow = {
+  name: string;
+  symbol: string;
+  zScore: number;
+  mScore: number;
+  pledgePct: number;
+  workingCapDays: number;
+  flag: string;
+  summary: string;
+};
+const forensicsRows: ForensicsRow[] = [];
 
 export default function ForensicsPage() {
   return (
@@ -60,6 +29,10 @@ export default function ForensicsPage() {
           </div>
         </div>
 
+        <p className="text-warning" style={{ marginTop: 12 }}>
+          No source-backed financial statement feed is configured for this module. No forensic scores are shown until annual reports, shareholding disclosures, and balance-sheet data are ingested.
+        </p>
+
         <div className="table-wrap" style={{ marginTop: 12 }}>
           <table className="table">
             <thead>
@@ -73,7 +46,7 @@ export default function ForensicsPage() {
               </tr>
             </thead>
             <tbody>
-              {sampleForensics.map((row) => (
+              {forensicsRows.map((row) => (
                 <tr key={row.symbol}>
                   <td>
                     <strong>{row.name}</strong>

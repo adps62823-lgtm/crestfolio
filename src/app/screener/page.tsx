@@ -1,9 +1,13 @@
-import { TradingViewScreener } from "@/components/tradingview/screener-widget";
+import { getUniverseFacets, listScreenerPresets } from "@/server/repository";
+import { ScreenerStudio } from "@/components/screener-studio";
 
-export default function ScreenerPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ScreenerPage() {
+  const [presets, facets] = await Promise.all([listScreenerPresets(), getUniverseFacets()]);
   return (
     <main className="fade-up stack">
-      <TradingViewScreener />
+      <ScreenerStudio presets={presets} facets={facets} />
     </main>
   );
 }

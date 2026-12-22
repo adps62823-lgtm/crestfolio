@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SlidersHorizontal, ArrowUpRight, ArrowDownRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default function ScenariosPage() {
+function LegacyScenariosPage() {
   const [crudeChange, setCrudeChange] = useState(15);
   const [rateCut, setRateCut] = useState(-50);
   const [usdinrChange, setUsdinrChange] = useState(2);
@@ -99,6 +99,42 @@ export default function ScenariosPage() {
           </div>
         </div>
       </div>
+    </main>
+  );
+}
+
+export default function ScenariosPage() {
+  const [crudeChange, setCrudeChange] = useState(15);
+  const [rateCut, setRateCut] = useState(-50);
+  const [usdinrChange, setUsdinrChange] = useState(2);
+  const [impacts, setImpacts] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  async function refresh() {
+    setLoading(true);
+    const requests = [
+      fetch("/api/scenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ variable: "crude_oil_pct", delta: crudeChange }) }).then((response) => response.json()),
+      fetch("/api/scenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ variable: "repo_rate_bps", delta: rateCut }) }).then((response) => response.json()),
+      fetch("/api/scenario", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ variable: "usd_inr_pct", delta: usdinrChange }) }).then((response) => response.json()),
+    ];
+    const payloads = await Promise.all(requests);
+    setImpacts(payloads.flatMap((payload) => payload.impacts ?? []));
+    setLoading(false);
+  }
+
+  useEffect(() => { void refresh(); }, []);
+
+  return (
+    <main className="fade-up stack">
+      <div className="panel">
+        <div className="toolbar"><div><h3>Macro Scenario Engine</h3><p className="muted">Transparent sensitivity analysis using current universe sectors. Outputs are directional, not investment advice.</p></div><button className="button button-primary" onClick={() => void refresh()}>{loading ? "Calculating..." : "Recalculate"}</button></div>
+        <div className="cards" style={{ marginTop: 12 }}>
+          <div><label className="footer-note">Crude oil shock: {crudeChange >= 0 ? "+" : ""}{crudeChange}%</label><input className="input" type="range" min={-30} max={50} value={crudeChange} onChange={(event) => setCrudeChange(Number(event.target.value))} /></div>
+          <div><label className="footer-note">Repo rate change: {rateCut} bps</label><input className="input" type="range" min={-100} max={100} step={25} value={rateCut} onChange={(event) => setRateCut(Number(event.target.value))} /></div>
+          <div><label className="footer-note">USD/INR movement: {usdinrChange >= 0 ? "+" : ""}{usdinrChange}%</label><input className="input" type="range" min={-5} max={10} value={usdinrChange} onChange={(event) => setUsdinrChange(Number(event.target.value))} /></div>
+        </div>
+      </div>
+      <div className="panel"><h3>Universe-linked sensitivities</h3><div className="table-wrap" style={{ marginTop: 12 }}><table className="table"><thead><tr><th>Sector</th><th>Direction</th><th>Magnitude</th><th>Rationale</th><th>Current universe names</th></tr></thead><tbody>{impacts.map((impact, index) => <tr key={`${impact.sector}-${index}`}><td><strong>{impact.sector}</strong></td><td className={impact.direction === "positive" ? "text-positive" : "text-negative"}>{impact.direction}</td><td><span className="pill">{impact.magnitude}</span></td><td>{impact.rationale}</td><td>{impact.affectedNames?.length ? impact.affectedNames.join(", ") : "No matching live equity rows"}</td></tr>)}</tbody></table></div></div>
     </main>
   );
 }

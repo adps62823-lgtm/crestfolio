@@ -4,16 +4,8 @@ import { Compass, TrendingUp, TrendingDown, RefreshCw } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-const sectors = [
-  { name: "Nifty Bank", change1D: +0.82, change1M: +3.4, change3M: +8.2, status: "Inflow / Accumulation" },
-  { name: "Nifty IT", change1D: -1.24, change1M: -2.1, change3M: +1.4, status: "Outflow / Distribution" },
-  { name: "Nifty Auto", change1D: +0.45, change1M: +5.1, change3M: +12.6, status: "Strong Uptrend" },
-  { name: "Nifty Pharma", change1D: +0.12, change1M: +1.8, change3M: +6.4, status: "Defensive Holding" },
-  { name: "Nifty FMCG", change1D: -0.32, change1M: +0.4, change3M: +2.1, status: "Consolidation" },
-  { name: "Nifty Metal", change1D: +1.65, change1M: +6.8, change3M: -1.2, status: "Cyclical Rebound" },
-  { name: "Nifty Realty", change1D: +2.10, change1M: +8.4, change3M: +18.9, status: "Leader" },
-  { name: "Nifty Energy", change1D: +0.55, change1M: +2.9, change3M: +9.1, status: "Accumulation" },
-];
+type SectorRow = { name: string; change1D: number; change1M: number; change3M: number; status: string };
+const sectors: SectorRow[] = [];
 
 export default function SectorsPage() {
   return (
@@ -25,6 +17,8 @@ export default function SectorsPage() {
             <p className="muted">Track sector relative strength, 1D/1M/3M momentum shifts, and capital rotation.</p>
           </div>
         </div>
+
+        <p className="text-warning" style={{ marginTop: 12 }}>No sector index history is currently ingested. This radar will remain empty until source-backed sector bars are available.</p>
 
         <div className="cards" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))", marginTop: 12 }}>
           {sectors.map((sector) => (

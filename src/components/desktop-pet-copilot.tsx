@@ -19,17 +19,6 @@ import {
 import { FormattedMarkdown } from "./formatted-markdown";
 import { createVoiceRecognizer, speakText, stopSpeech } from "@/lib/speech";
 
-const IDLE_INSIGHTS = [
-  "Nifty 50 TRI momentum score is holding strong at 78/100.",
-  "AMFI live feed & 2,125 listed NSE Equities active in database.",
-  "Zomato & Suzlon Energy volume surging in current trading session.",
-  "Tata Motors & M&M outperforming Automobile sector benchmark.",
-  "Hindustan Aeronautics (HAL) & BEL leading Capital Goods momentum.",
-  "Polycab & Dixon Technologies holding above 50-day moving average.",
-  "Inter-market radar: Gold/Nifty ratio signaling selective risk-on.",
-  "Gemini Copilot online. Ask me about any of the 2,125 NSE stocks!",
-];
-
 type Message = {
   role: "user" | "assistant";
   content: string;
@@ -48,23 +37,12 @@ export function DesktopPetCopilot() {
     },
   ]);
   const [isLoading, setIsLoading] = useState(false);
-  const [insightIndex, setInsightIndex] = useState(0);
-  const [showBubble, setShowBubble] = useState(true);
   const [isTtsEnabled, setIsTtsEnabled] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setInsightIndex((prev) => (prev + 1) % IDLE_INSIGHTS.length);
-      setShowBubble(true);
-      setTimeout(() => setShowBubble(false), 7000);
-    }, 14000);
-    return () => clearInterval(interval);
-  }, []);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -463,29 +441,6 @@ export function DesktopPetCopilot() {
 
       {/* Floating Mascot Button */}
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        {!isOpen && showBubble && (
-          <div
-            className="fade-up"
-            style={{
-              background: "var(--bg-panel)",
-              border: "1px solid var(--border-accent)",
-              padding: "10px 14px",
-              borderRadius: 12,
-              boxShadow: "0 12px 28px rgba(0,0,0,0.4)",
-              maxWidth: 240,
-              fontSize: "0.8rem",
-              color: "var(--fg)",
-              lineHeight: 1.4,
-              opacity: 1,
-            }}
-          >
-            <span style={{ fontWeight: 600, color: "var(--accent)", display: "block", marginBottom: 2 }}>
-              ⚡ CrestBot Pulse:
-            </span>
-            {IDLE_INSIGHTS[insightIndex]}
-          </div>
-        )}
-
         <button
           onClick={() => {
             if (isOpen) stopAudio();

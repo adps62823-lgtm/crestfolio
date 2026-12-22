@@ -4,29 +4,8 @@ import { Activity, TrendingUp, TrendingDown } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-const ratios = [
-  {
-    name: "Gold / Nifty 50 Ratio",
-    value: "3.02",
-    change1M: "+2.4%",
-    status: "Safe-haven Gold Outperforming",
-    insight: "Rising ratio indicates institutional preference for gold hedging amid macro uncertainty.",
-  },
-  {
-    name: "Nifty 50 / USD-INR Ratio",
-    value: "287.4",
-    change1M: "+1.1%",
-    status: "FII USD Returns Stable",
-    insight: "Equities holding value in USD terms, supporting foreign institutional net inflow thesis.",
-  },
-  {
-    name: "Crude Oil / Nifty 50 Ratio",
-    value: "0.28",
-    change1M: "-4.2%",
-    status: "Corporate Margins Favorable",
-    insight: "Lower crude price relative to Nifty reduces raw material inflation pressures.",
-  },
-];
+type RatioRow = { name: string; value: string; change1M: string; status: string; insight: string };
+const ratios: RatioRow[] = [];
 
 export default function RatiosPage() {
   return (
@@ -38,6 +17,8 @@ export default function RatiosPage() {
             <p className="muted">Track inter-market asset relationships to detect structural regime shifts.</p>
           </div>
         </div>
+
+        <p className="text-warning" style={{ marginTop: 12 }}>No source-backed multi-asset history is currently available for ratio calculations. No fabricated ratios are shown.</p>
 
         <div className="cards" style={{ marginTop: 12 }}>
           {ratios.map((item) => (

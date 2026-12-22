@@ -1,15 +1,19 @@
 // Utility 1 — Portfolio Stress Testing & SIP Backtester Engine
-import { getDb } from "../db";
+import { queryRows } from "../db";
 import { maxDrawdown, trailingVolatility, cagr } from "../analytics";
 import type { BacktestRequest, BacktestResult, BasketAllocation, ShockEvent, ShockTestResult } from "@/lib/types";
 
-function getNavSeries(assetId: string, start: string, end: string): { date: string; close: number }[] {
-  const db = getDb();
-  return db.prepare(`SELECT date, close FROM bars WHERE asset_id = ? AND date BETWEEN ? AND ? ORDER BY date ASC`).all(assetId, start, end) as { date: string; close: number }[];
+async function getNavSeries(assetId: string, start: string, end: string): Promise<{ date: string; close: number }[]> {
+  const rows = await queryRows<{ bar_date: string; close: number }>(
+    `SELECT bar_date, close FROM price_bars WHERE asset_slug = $1 AND bar_date BETWEEN $2 AND $3 ORDER BY bar_date ASC`,
+    [assetId, start, end],
+  );
+  return rows.map((row) => ({ date: row.bar_date, close: Number(row.close) }));
 }
 
-export function runBacktest(req: BacktestRequest): BacktestResult {
-  const series = new Map(req.basket.map((b) => [b.assetId, getNavSeries(b.assetId, req.startDate, req.endDate)]));
+export async function runBacktest(req: BacktestRequest): Promise<BacktestResult> {
+  const seriesEntries = await Promise.all(req.basket.map(async (b) => [b.assetId, await getNavSeries(b.assetId, req.startDate, req.endDate)] as const));
+  const series = new Map(seriesEntries);
   for (const [assetId, s] of series) {
     if (s.length === 0) throw new Error(`No price history for ${assetId} in range ${req.startDate}..${req.endDate}. Run a sync first.`);
   }
@@ -119,13 +123,13 @@ export const SHOCK_EVENTS: ShockEvent[] = [
   { id: "rate-hike-2022", name: "2022 Global Rate Hike Regime", startDate: "2022-01-01", endDate: "2022-06-30", description: "Aggressive Fed/RBI rate hikes and FII outflows pressured Indian equities and bonds through H1 2022." },
 ];
 
-export function runShockTest(basket: BasketAllocation[], shock: ShockEvent): ShockTestResult {
-  const legResults = basket.map((b) => {
-    const series = getNavSeries(b.assetId, shock.startDate, shock.endDate);
+export async function runShockTest(basket: BasketAllocation[], shock: ShockEvent): Promise<ShockTestResult> {
+  const legResults = await Promise.all(basket.map(async (b) => {
+    const series = await getNavSeries(b.assetId, shock.startDate, shock.endDate);
     if (series.length < 2) return { assetId: b.assetId, drawdownPct: 0 };
     const start = series[0]!.close, end = series[series.length - 1]!.close;
     return { assetId: b.assetId, drawdownPct: ((end - start) / start) * 100 };
-  });
+  }));
   const weightedDrawdown = basket.reduce((sum, b, i) => sum + (legResults[i]!.drawdownPct * b.weightPct) / 100, 0);
   const sorted = [...legResults].sort((a, b) => a.drawdownPct - b.drawdownPct);
   return {

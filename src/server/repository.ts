@@ -144,7 +144,7 @@ export async function getSettings(): Promise<AppSettings> {
     defaultCurrency: map.defaultCurrency ?? "INR",
     ollamaBaseUrl: map.ollamaBaseUrl ?? "http://localhost:11434",
     ollamaModel: map.ollamaModel ?? "llama3.1:8b-instruct",
-    theme: map.theme ?? "dark",
+    theme: map.theme ?? "light",
     dataFreshness: map.dataFreshness ?? "realtime-live-public",
   };
 }
@@ -332,25 +332,25 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
     {
       label: "Watchlist names",
       value: String(watchlistRows.length),
-      delta: "+2 this week",
+      delta: "stored watchlist rows",
       tone: "positive" as const,
     },
     {
       label: "High-conviction ideas",
       value: String(assets.filter((asset) => asset.convictionScore >= 80).length),
-      delta: "screened from universe",
+      delta: "computed from current universe",
       tone: "positive" as const,
     },
     {
       label: "Recent events",
       value: String(events.length),
-      delta: "new signals captured",
+      delta: "source-backed event rows",
       tone: "neutral" as const,
     },
     {
       label: "Fresh research notes",
       value: String(notes.length),
-      delta: "ready for review",
+      delta: "user-authored research rows",
       tone: "neutral" as const,
     },
   ];
@@ -448,6 +448,47 @@ export async function getUniverseFacets() {
   return { sectors, assetClasses, tags };
 }
 
+export async function getTickerQuotes() {
+  await ensureSeeded();
+  const rows = await queryRows<{
+    symbol: string;
+    name: string;
+    asset_class: string;
+    exchange: string;
+    last_price: number;
+    price_change_pct: number;
+    updated_at: string;
+    data_source: string;
+  }>(`
+    SELECT symbol, name, asset_class, exchange, last_price, price_change_pct, updated_at, data_source
+    FROM assets
+    WHERE asset_class IN ('equity', 'index', 'commodity', 'macro')
+      AND last_price > 0
+    ORDER BY updated_at DESC
+    LIMIT 500
+  `);
+
+  const priority = [
+    "NIFTY50", "BANKNIFTY", "INDIAVIX", "RELIANCE", "HDFCBANK", "TCS", "INFY",
+    "ITC", "SBIN", "GOLD", "SILVER", "CRUDEOIL", "USDINR",
+  ];
+  const rank = new Map(priority.map((symbol, index) => [symbol, index]));
+
+  return rows
+    .sort((a, b) => (rank.get(a.symbol) ?? 1000) - (rank.get(b.symbol) ?? 1000))
+    .slice(0, 18)
+    .map((row) => ({
+      symbol: row.symbol,
+      name: row.name,
+      assetClass: row.asset_class,
+      exchange: row.exchange,
+      lastPrice: Number(row.last_price),
+      changePct: Number(row.price_change_pct),
+      updatedAt: row.updated_at,
+      dataSource: row.data_source,
+    }));
+}
+
 async function ensurePriceBars(slug: string, asset: AssetRecord) {
   let rows = await queryRows(
     "SELECT * FROM price_bars WHERE asset_slug = $1 ORDER BY bar_date ASC",
@@ -469,52 +510,9 @@ async function ensurePriceBars(slug: string, asset: AssetRecord) {
     } catch {}
   }
 
-  const now = new Date();
-  const lastPrice = asset.lastPrice || 100;
-  const vol = Math.max(0.01, (asset.volatility || 15) / 100 / Math.sqrt(252));
-  const dailyDrift = ((asset.return1Y || 10) / 100) / 252;
-
-  let currentPrice = lastPrice / Math.exp((dailyDrift + vol) * 120 * 0.4);
-  const syntheticBars: any[] = [];
-
-  for (let i = 120; i >= 0; i--) {
-    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-    const dateStr = d.toISOString().slice(0, 10);
-
-    if (d.getDay() === 0 || d.getDay() === 6) continue;
-
-    const pseudoRandom = Math.sin(i * 997 + slug.length * 13) * 0.5 + Math.cos(i * 313) * 0.5;
-    const change = currentPrice * (dailyDrift + vol * pseudoRandom);
-    const open = Math.round(currentPrice * 100) / 100;
-    const close = Math.round((currentPrice + change) * 100) / 100;
-    const high = Math.round((Math.max(open, close) + Math.abs(change) * 0.5) * 100) / 100;
-    const low = Math.round((Math.min(open, close) - Math.abs(change) * 0.5) * 100) / 100;
-    const volume = Math.round(10000 + Math.abs(pseudoRandom) * 500000);
-
-    currentPrice = close;
-
-    const barRow = {
-      asset_slug: slug,
-      bar_date: dateStr,
-      open,
-      high,
-      low,
-      close,
-      volume,
-    };
-    syntheticBars.push(barRow);
-
-    try {
-      await query(
-        `INSERT INTO price_bars (asset_slug, bar_date, open, high, low, close, volume)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (asset_slug, bar_date) DO NOTHING`,
-        [slug, dateStr, open, high, low, close, volume],
-      );
-    } catch {}
-  }
-
-  return syntheticBars;
+  // Never fabricate price history. A chart or backtest must clearly show that
+  // the source has not supplied history instead of manufacturing a series.
+  return [];
 }
 
 export async function getAssetDetail(slug: string): Promise<AssetDetail | null> {

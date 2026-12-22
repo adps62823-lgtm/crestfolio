@@ -12,17 +12,21 @@ export function SchemeOverlapView({ mfAssets }: Props) {
   const [slugA, setSlugA] = useState<string>(mfAssets[0]?.slug ?? "parag-parikh-flexi-cap");
   const [slugB, setSlugB] = useState<string>(mfAssets[1]?.slug ?? "hdfc-top-100");
   const [result, setResult] = useState<SchemeOverlapResult | null>(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function calculateOverlap() {
     if (slugA === slugB) return;
     setLoading(true);
+    setError("");
     try {
       const res = await fetch(`/api/overlap?slugA=${slugA}&slugB=${slugB}`);
-      const data = (await res.json()) as SchemeOverlapResult;
+      const data = (await res.json()) as SchemeOverlapResult & { error?: string };
+      if (!res.ok) throw new Error(data.error ?? "No source-backed holdings are available yet.");
       setResult(data);
-    } catch {
+    } catch (overlapError) {
       setResult(null);
+      setError(overlapError instanceof Error ? overlapError.message : "No source-backed holdings are available yet.");
     } finally {
       setLoading(false);
     }
@@ -68,6 +72,7 @@ export function SchemeOverlapView({ mfAssets }: Props) {
             </select>
           </div>
         </div>
+        {error && <p className="text-warning" style={{ marginTop: 12 }}>No simulated overlap is shown. {error} Import the latest AMFI portfolio disclosure to enable this calculation.</p>}
       </div>
 
       {result && (

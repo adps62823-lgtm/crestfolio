@@ -1,12 +1,21 @@
 import { notFound } from "next/navigation";
 import { AssetChart } from "@/components/asset-chart";
-import { TradingViewTechnicalAnalysis } from "@/components/tradingview/technical-analysis";
-import { TradingViewFinancials } from "@/components/tradingview/financials-widget";
-import { TradingViewCompanyProfile } from "@/components/tradingview/company-profile";
 import { AiAssistant } from "@/components/ai-assistant";
 import { ExportButtons } from "@/components/export-buttons";
 import { getAssetDetail } from "@/server/repository";
 import { formatCompactDate, formatCurrency } from "@/lib/format";
+
+function NativeAssetMetrics({ asset }: { asset: NonNullable<Awaited<ReturnType<typeof getAssetDetail>>>["asset"] }) {
+  const metrics = [
+    ["P/E", asset.peRatio?.toFixed(2) ?? "—"],
+    ["P/B", asset.pbRatio?.toFixed(2) ?? "—"],
+    ["ROE", asset.roe != null ? `${asset.roe.toFixed(2)}%` : "—"],
+    ["1M return", `${asset.return1M >= 0 ? "+" : ""}${asset.return1M.toFixed(2)}%`],
+    ["Volatility", `${asset.volatility.toFixed(2)}%`],
+    ["Source", asset.dataSource || "—"],
+  ];
+  return <div className="panel"><h3>Native metrics</h3><p className="muted">Values currently stored for this asset.</p><div className="table-wrap" style={{ marginTop: 12 }}><table className="table"><tbody>{metrics.map(([label, value]) => <tr key={label}><td>{label}</td><td className="financial-number" style={{ textAlign: "right" }}>{value}</td></tr>)}</tbody></table></div></div>;
+}
 
 export default async function AssetPage({
   params,
@@ -43,7 +52,7 @@ export default async function AssetPage({
         </div>
       </section>
 
-      {/* Main Lightweight Candlestick Research Chart & TradingView Technical Analysis Gauge */}
+      {/* Native candlestick research chart and source-backed metrics */}
       <section className="section-grid" style={{ gridTemplateColumns: "2fr 1fr" }}>
         <AssetChart
           bars={detail.bars}
@@ -51,7 +60,7 @@ export default async function AssetPage({
           title="Technical Research Chart"
           subtitle="Candlestick price action, SMA levels, and corporate event markers."
         />
-        <TradingViewTechnicalAnalysis symbol={asset.symbol} height={480} />
+        <NativeAssetMetrics asset={asset} />
       </section>
 
       {/* Consult CrestBot (Google Gemini AI) & Export Tools */}
@@ -65,13 +74,12 @@ export default async function AssetPage({
           />
         </div>
 
-        {/* TradingView Real-Time Financials & Fundamental Suite */}
-        <TradingViewFinancials symbol={asset.symbol} height={480} />
+        <NativeAssetMetrics asset={asset} />
       </section>
 
-      {/* Bottom Section: TradingView Company Profile & Parsed Live Web News */}
+      {/* Bottom Section: source events and parsed live web news */}
       <section className="section-grid">
-        <TradingViewCompanyProfile symbol={asset.symbol} height={460} />
+        <div className="panel"><h3>Source events</h3><div className="stack" style={{ marginTop: 12 }}>{detail.events.length ? detail.events.map((event) => <div className="asset-card" key={event.id}><strong>{event.title}</strong><p>{event.detail}</p><span className="pill">{event.source}</span></div>) : <p className="muted">No source events found for {asset.name}.</p>}</div></div>
 
         <div
           className="panel"

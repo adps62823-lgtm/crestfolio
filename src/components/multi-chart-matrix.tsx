@@ -2,13 +2,25 @@
 
 import { useEffect, useState } from "react";
 import { MatrixCanvasChart } from "./matrix-canvas-chart";
-import { TradingViewFinancials } from "./tradingview/financials-widget";
 import type { AssetRecord } from "@/lib/types";
 import { Maximize2, Grid, Layers, BarChart2, DollarSign } from "lucide-react";
 
 type Props = {
   allAssets: AssetRecord[];
 };
+
+function NativeFundamentals({ asset }: { asset?: AssetRecord }) {
+  if (!asset) return <div className="muted">Select an asset with source-backed fundamentals.</div>;
+  const rows = [
+    ["Market cap", asset.marketCapCr ? `₹${asset.marketCapCr.toLocaleString("en-IN")} Cr` : "—"],
+    ["P/E", asset.peRatio?.toFixed(2) ?? "—"],
+    ["P/B", asset.pbRatio?.toFixed(2) ?? "—"],
+    ["ROE", asset.roe != null ? `${asset.roe.toFixed(2)}%` : "—"],
+    ["Dividend yield", asset.divYield != null ? `${asset.divYield.toFixed(2)}%` : "—"],
+    ["Data source", asset.dataSource || "—"],
+  ];
+  return <div className="table-wrap"><table className="table"><tbody>{rows.map(([label, value]) => <tr key={label}><td>{label}</td><td className="financial-number" style={{ textAlign: "right" }}>{value}</td></tr>)}</tbody></table></div>;
+}
 
 export function MultiChartMatrix({ allAssets }: Props) {
   const [layout, setLayout] = useState<"1x1" | "2x1" | "2x2">("2x2");
@@ -216,10 +228,7 @@ export function MultiChartMatrix({ allAssets }: Props) {
                       height="100%"
                     />
                   ) : (
-                    <TradingViewFinancials
-                      symbol={currentAsset?.symbol || "RELIANCE"}
-                      height="100%"
-                    />
+                    <NativeFundamentals asset={currentAsset} />
                   )}
                 </div>
               </div>

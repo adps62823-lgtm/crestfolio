@@ -10,7 +10,7 @@ export async function GET(request: Request) {
 
   const result = await computeSchemeOverlap(slugA, slugB);
   if (!result) {
-    return NextResponse.json({ error: "Invalid scheme slugs" }, { status: 400 });
+    return NextResponse.json({ error: "Source-backed portfolio holdings are not available for both schemes." }, { status: 404 });
   }
 
   return NextResponse.json(result);

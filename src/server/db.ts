@@ -218,6 +218,18 @@ export async function ensureSchema(): Promise<void> {
           updated_at TEXT NOT NULL
         );
 
+        CREATE TABLE IF NOT EXISTS mf_holdings (
+          id TEXT PRIMARY KEY,
+          scheme_slug TEXT NOT NULL,
+          holding_symbol TEXT NOT NULL,
+          company_name TEXT NOT NULL,
+          weight_pct DOUBLE PRECISION NOT NULL,
+          as_of TEXT NOT NULL,
+          source TEXT NOT NULL,
+          updated_at TEXT NOT NULL,
+          UNIQUE (scheme_slug, holding_symbol, as_of)
+        );
+
         CREATE TABLE IF NOT EXISTS live_nse_bhavcopy (
           symbol TEXT PRIMARY KEY,
           series TEXT NOT NULL,
