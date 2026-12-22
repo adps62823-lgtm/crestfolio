@@ -1,6 +1,8 @@
 import { ResearchNotesPanel } from "@/components/research-notes-panel";
 import { getResearchNotes } from "@/server/repository";
 
+export const dynamic = "force-dynamic";
+
 export default async function ResearchPage() {
   const notes = await getResearchNotes();
 

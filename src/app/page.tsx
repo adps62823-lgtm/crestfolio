@@ -5,6 +5,8 @@ import { AiAssistant } from "@/components/ai-assistant";
 import { WatchlistManager } from "@/components/watchlist-manager";
 import { NativeMarketOverview } from "@/components/native-market-overview";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardPage() {
   const dashboard = await getDashboardSummary();
 

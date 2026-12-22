@@ -5,6 +5,8 @@ import { ExportButtons } from "@/components/export-buttons";
 import { getAssetDetail } from "@/server/repository";
 import { formatCompactDate, formatCurrency } from "@/lib/format";
 
+export const dynamic = "force-dynamic";
+
 function NativeAssetMetrics({ asset }: { asset: NonNullable<Awaited<ReturnType<typeof getAssetDetail>>>["asset"] }) {
   const metrics = [
     ["P/E", asset.peRatio?.toFixed(2) ?? "—"],

@@ -1,5 +1,7 @@
 import { getSettings, getSources } from "@/server/repository";
 
+export const dynamic = "force-dynamic";
+
 export default async function SettingsPage() {
   const [settings, sources] = await Promise.all([getSettings(), getSources()]);
 
