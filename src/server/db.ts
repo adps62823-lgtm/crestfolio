@@ -13,7 +13,9 @@ const globalDb = globalThis as GlobalDb;
 
 export function getPool(): Pool {
   if (!globalDb.__crestfolioPool) {
-    const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL;
+    // Vercel serverless functions should use the pooled transaction URL first.
+    // DIRECT_URL remains a fallback for long-lived/local processes.
+    const connectionString = process.env.DATABASE_URL || process.env.DIRECT_URL;
     if (!connectionString) {
       throw new Error(
         "DATABASE_URL or DIRECT_URL environment variable is missing for Supabase Postgres.",
