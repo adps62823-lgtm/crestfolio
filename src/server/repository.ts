@@ -29,7 +29,13 @@ export async function ensureSeeded() {
   if (!seedPromise) {
     seedPromise = seedDatabase();
   }
-  await seedPromise;
+  try {
+    await seedPromise;
+  } catch (error) {
+    // Read-only screens must remain navigable when the optional database is
+    // unavailable. Write/sync routes still surface their original error.
+    console.warn("Crestfolio database seed unavailable:", error instanceof Error ? error.message : error);
+  }
 }
 
 function parseTags(tags: string | null | undefined) {

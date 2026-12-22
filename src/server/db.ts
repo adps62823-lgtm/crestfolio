@@ -297,20 +297,40 @@ export async function query<R extends QueryResultRow = any>(
   return pool.query<R>(text, params);
 }
 
+export async function checkDatabaseConnection() {
+  try {
+    await query("SELECT 1");
+    return true;
+  } catch (error) {
+    console.warn("Crestfolio database connection unavailable:", error instanceof Error ? error.message : error);
+    return false;
+  }
+}
+
 export async function queryOne<R extends QueryResultRow = any>(
   text: string,
   params?: any[],
 ): Promise<R | null> {
-  const result = await query<R>(text, params);
-  return result.rows[0] ?? null;
+  try {
+    const result = await query<R>(text, params);
+    return result.rows[0] ?? null;
+  } catch (error) {
+    console.warn("Crestfolio read query unavailable:", error instanceof Error ? error.message : error);
+    return null;
+  }
 }
 
 export async function queryRows<R extends QueryResultRow = any>(
   text: string,
   params?: any[],
 ): Promise<R[]> {
-  const result = await query<R>(text, params);
-  return result.rows;
+  try {
+    const result = await query<R>(text, params);
+    return result.rows;
+  } catch (error) {
+    console.warn("Crestfolio read query unavailable:", error instanceof Error ? error.message : error);
+    return [];
+  }
 }
 
 export async function resetDatabaseForSeed(): Promise<void> {

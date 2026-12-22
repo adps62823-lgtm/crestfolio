@@ -247,6 +247,8 @@ code, kbd, pre {
 .market-ribbon__price { color: #f8fafc; }
 .market-ribbon__empty { color: #94a3b8; font-size: 0.72rem; }
 .market-ribbon__refresh { flex: 0 0 auto; margin-left: auto; padding: 3px 7px; color: #94a3b8; background: #111827; border-color: #334155; }
+.connection-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 9px 12px; border: 1px solid rgba(217, 119, 6, 0.35); border-radius: var(--radius-card); background: var(--semantic-warn-bg); color: var(--semantic-warn); font-size: 0.78rem; }
+.connection-banner span { color: var(--text-secondary); }
 .spin { animation: spin 800ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 

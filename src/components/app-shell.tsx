@@ -43,11 +43,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("light");
+  const [databaseAvailable, setDatabaseAvailable] = useState<boolean | null>(null);
 
   useEffect(() => {
     const savedTheme = (localStorage.getItem("theme") as "dark" | "light") || "light";
     setTheme(savedTheme);
     document.documentElement.setAttribute("data-theme", savedTheme);
+
+    fetch("/api/health", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((payload) => setDatabaseAvailable(payload.database === "connected"))
+      .catch(() => setDatabaseAvailable(false));
 
     const handleOpen = () => setIsCommandOpen(true);
     window.addEventListener("open-command-palette", handleOpen);
@@ -163,6 +169,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="content">
         {/* TradingView Ticker Tape Header Bar */}
         <TradingViewTickerTape />
+
+        {databaseAvailable === false && (
+          <div className="connection-banner" role="status">
+            <strong>Data connection unavailable.</strong>
+            <span>Configure the Supabase DATABASE_URL in Vercel to load live assets and research data. Screens remain available without fabricated values.</span>
+          </div>
+        )}
 
         <div className="topbar desktop-only-topbar">
           <div className="topbar-card" style={{ cursor: "pointer" }} onClick={() => setIsCommandOpen(true)}>
